@@ -19,6 +19,18 @@ use App\Models\Salary;
 
 class EmployeeController extends Controller
 {
+    // إضافة Middleware للتحكم في الصلاحيات باستخدام Spatie
+    public function __construct()
+    {
+// صفحة القائمة والعرض تحتاج فقط صلاحية "استعراض" أو "إدارة عامة"
+    $this->middleware('permission:view employees|manage employees')->only(['index',]);
+     $this->middleware('permission:create employees', ['only' => ['create', 'store']]);
+     $this->middleware('permission:edit employees', ['only' => ['edit', 'update']]);
+     $this->middleware('permission:delete employees', ['only' => ['destroy']]);
+     $this->middleware('permission:create employee account', ['only' => ['createAccount']]);
+    $this->middleware('permission:print employees cards', ['only' => ['idCard']]);
+     $this->middleware('permission:show employee card', ['only' => ['show', ]]);
+    }
     public function index(Request $request) // أضفنا Request هنا لاستلام بيانات البحث
 {
     // ابدأ بإنشاء استعلام مع العلاقات المطلوبة لضمان السرعة

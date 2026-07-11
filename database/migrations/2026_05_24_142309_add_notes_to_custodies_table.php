@@ -9,12 +9,15 @@ return new class extends Migration
     /**
      * Run the migrations.
      */
-    public function up(): void
-    {
-       Schema::table('custodies', function (Blueprint $table) {
-    $table->text('notes')->nullable()->after('amount');
-});
+  public function up()
+{
+    // التحقق أولاً: إذا كان الحقل غير موجود قم بإضافته
+    if (!Schema::hasColumn('custodies', 'notes')) {
+        Schema::table('custodies', function (Blueprint $table) {
+            $table->text('notes')->nullable()->after('amount');
+        });
     }
+}
 
     /**
      * Reverse the migrations.

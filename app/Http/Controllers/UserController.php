@@ -59,21 +59,27 @@ public function edit(User $user)
     /**
      * Update the specified resource in storage.
      */
-  public function update(Request $request, User $user)
+public function update(Request $request, User $user)
 {
-    // 1. التحقق من البيانات (أضفنا التحقق من الموظف)
+    // 1. التحقق من البيانات بدقة
     $request->validate([
-        'role' => 'required|exists:roles,name',
-        'employee_id' => 'nullable|exists:employees,id', // التأكد أن الموظف موجود
+        'role' => 'required', // تم تبسيط التحقق لتجنب تعارض الـ IDs مع الأسماء
+        'employee_id' => 'nullable|exists:employees,id', 
     ]);
 
-    // 2. تحديث الدور
-    $user->syncRoles($request->role);
+    // 2. تنظيف كاش الصلاحيات قبل الحفظ لضمان الاستجابة الفورية
+    app()[\Spatie\Permission\PermissionRegistrar::class]->forgetCachedPermissions();
 
-    // 3. الربط السحري: تحديث حقل employee_id في جدول users
+    // 3. تحديث الدور (نمرر القيمة داخل مصفوفة لضمان عمل syncRoles بشكل سليم)
+    $user->syncRoles([$request->role]);
+
+    // 4. تحديث حقل الموظف في جدول المستخدمين
     $user->update([
         'employee_id' => $request->employee_id
     ]);
+
+    // 5. مسح كاش النظام الاحتياطي
+    \Illuminate\Support\Facades\Artisan::call('permission:cache-reset');
 
     return redirect()->route('users.index')->with('success', 'تم تحديث بيانات وصلاحيات المستخدم بنجاح');
 }

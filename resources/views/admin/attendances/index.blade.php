@@ -31,7 +31,7 @@
                     <div class="small-box bg-success shadow-sm" onclick="handleBoxClick('signed-out')"
                         style="cursor: pointer;">
                         <div class="inner text-right">
-                            <h3>{{ $attendances->whereNotNull('signout_time')->count() }}</h3>
+                            <h3>{{ $attendances->filter(function($att) { return !empty($att->signout_time) || !empty($att->check_out); })->count() }}</h3>
                             <p>تم تسجيل الانصراف</p>
                         </div>
                         <div class="icon"><i class="fas fa-sign-out-alt"></i></div>
@@ -60,22 +60,22 @@
                         </div>
 
                         <div class="col-md-4">
-    <a href="{{ route('admin.attendances.monthly_summary', ['month' => request('date') ? date('Y-m', strtotime(request('date'))) : now()->format('Y-m')]) }}" 
-       class="btn btn-outline-info btn-block shadow-sm"
-       style="height: calc(2.25rem + 2px); display: flex; align-items: center; justify-content: center;">
-        <i class="fas fa-file-invoice-dollar ml-2"></i>
-        <strong>الانتقال لملخص الخصومات الشهري</strong>
-    </a>
-</div>
-<div class="col-md-4">
-    <a href="{{ route('admin.attendances.sync') }}" 
-       class="btn btn-success btn-block shadow-sm"
-       style="height: calc(2.25rem + 2px); display: flex; align-items: center; justify-content: center;"
-       onclick="return confirm('هل تريد بدء سحب البصمات من الجهاز الآن؟ قد تستغرق العملية لحظات.')">
-        <i class="fas fa-fingerprint ml-2"></i>
-        <strong>سحب بصمات الجهاز (M3)</strong>
-    </a>
-</div>
+                            @can('view financial reports')
+                                <a href="{{ route('admin.attendances.monthly_summary', ['month' => request('date') ? date('Y-m', strtotime(request('date'))) : now()->format('Y-m')]) }}"
+                                    class="btn btn-outline-info btn-block shadow-sm"
+                                    style="height: calc(2.25rem + 2px); display: flex; align-items: center; justify-content: center;">
+                                    <i class="fas fa-file-invoice-dollar ml-2"></i>
+                                    <strong>الانتقال لملخص الخصومات الشهري</strong>
+                                </a>
+                            @endcan
+                        </div>
+                        <div class="col-md-4">
+                            @can('sync attendance device')
+                            <a href="{{ route('admin.attendance.import.index') }}" class="btn btn-success">
+                                <i class="fas fa-fingerprint mr-1"></i> سحب بصمات الجهاز (HIKVISION) ومعالجتها
+                            </a>
+                            @endcan
+                        </div>
                     </div>
 
                     <div class="table-responsive">
@@ -104,34 +104,44 @@
                                         </td>
                                         <td><span class="text-secondary">{{ $att->date }}</span></td>
                                         <td>
-    <span class="text-success font-weight-bold">{{ $att->signin_time }}</span>
-    @if($att->late_minutes > 0)
-        <br>
-        <small class="badge badge-danger-light text-danger" style="background-color: #ffe5e5;">
-            @php
-                $h = floor($att->late_minutes / 60);
-                $m = $att->late_minutes % 60;
-            @endphp
-            تأخير: {{ $h > 0 ? $h . 'س و ' : '' }}{{ $m }}د
-        </small>
-    @endif
-</td><td>
-    @if($att->signout_time)
-        <span class="text-danger font-weight-bold">{{ $att->signout_time }}</span>
-        @if($att->early_out_minutes > 0)
-            <br>
-            <small class="badge" style="background-color: #fcf3cf; color: #856404; border: 1px solid #f9e79f; padding: 2px 4px;">
-                @php
-                    $h = floor($att->early_out_minutes / 60);
-                    $m = $att->early_out_minutes % 60;
-                @endphp
-                مبكير: {{ $h > 0 ? $h . 'س و ' : '' }}{{ $m }}د
-            </small>
-        @endif
-    @else
-        <span class="text-muted">--:--</span>
-    @endif
-</td>
+                                            @php
+                                                $raw_in = $att->signin_time ?? $att->check_in;
+                                                $display_in = $raw_in ? date('H:i:s', strtotime($raw_in)) : '--:--';
+                                            @endphp
+                                            <span class="text-success font-weight-bold">{{ $display_in }}</span>
+                                            @if($att->late_minutes > 0)
+                                                <br>
+                                                <small class="badge badge-danger-light text-danger"
+                                                    style="background-color: #ffe5e5;">
+                                                    @php
+                                                        $h = floor($att->late_minutes / 60);
+                                                        $m = $att->late_minutes % 60;
+                                                    @endphp
+                                                    تأخير: {{ $h > 0 ? $h . 'س و ' : '' }}{{ $m }}د
+                                                </small>
+                                            @endif
+                                        </td>
+                                        <td>
+                                            @php
+                                                $raw_out = $att->signout_time ?? $att->check_out;
+                                            @endphp
+                                            @if($raw_out)
+                                                <span class="text-danger font-weight-bold">{{ date('H:i:s', strtotime($raw_out)) }}</span>
+                                                @if($att->early_out_minutes > 0)
+                                                    <br>
+                                                    <small class="badge"
+                                                        style="background-color: #fcf3cf; color: #856404; border: 1px solid #f9e79f; padding: 2px 4px;">
+                                                        @php
+                                                            $h = floor($att->early_out_minutes / 60);
+                                                            $m = $att->early_out_minutes % 60;
+                                                        @endphp
+                                                        مبكير: {{ $h > 0 ? $h . 'س و ' : '' }}{{ $m }}د
+                                                    </small>
+                                                @endif
+                                            @else
+                                                <span class="text-muted">--:--</span>
+                                            @endif
+                                        </td>
                                         <td>
                                             <span class="text-primary"><i class="fas fa-route fa-xs"></i> مـ
                                                 {{ round($att->distance_from_branch ?? 0) }}</span>
@@ -151,50 +161,60 @@
                                             </a>
                                         </td>
                                         <td>
-    <button type="button" class="btn btn-sm btn-outline-warning" 
-            data-toggle="modal" data-target="#earlyExitModal{{ $att->employee_id }}"
-            title="إضافة إذن خروج مبكر">
-        <i class="fas fa-door-open"></i> إذن خروج
-    </button>
-    
-    <div class="modal fade" id="earlyExitModal{{ $att->employee_id }}" tabindex="-1" role="dialog" aria-hidden="true">
-        <div class="modal-dialog" role="document">
-            <div class="modal-content text-right" dir="rtl">
-                <div class="modal-header bg-warning text-white">
-                    <h5 class="modal-title">تسجيل إذن خروج مبكر: {{ $att->employee->full_name }}</h5>
-                    <button type="button" class="close ml-0" data-dismiss="modal"><span>&times;</span></button>
-                </div>
-                <form action="{{ route('admin.early_exits.store') }}" method="POST">
-                    @csrf
-                    <div class="modal-body">
-                        <input type="hidden" name="employee_id" value="{{ $att->employee_id }}">
-                        <input type="hidden" name="date" value="{{ $att->date }}">
-                        
-                        <div class="form-group">
-                            <label>يسمح له بالخروج ابتداءً من الساعة:</label>
-                            <input type="time" name="allowed_exit_time" class="form-control" required>
-                            <small class="text-muted">أي بصمة انصراف بعد هذا الوقت لن تُحسب كخروج مبكر.</small>
-                        </div>
+                                            @can('manage early exits')
+                                            <button type="button" class="btn btn-sm btn-outline-warning" data-toggle="modal"
+                                                data-target="#earlyExitModal{{ $att->employee_id }}"
+                                                title="إضافة إذن خروج مبكر">
+                                                <i class="fas fa-door-open"></i> إذن خروج
+                                            </button>
+                                            @endcan
 
-                        <div class="form-group">
-                            <label>ملاحظات أو سبب الإذن:</label>
-                            <textarea name="reason" class="form-control" rows="2" placeholder="اختياري..."></textarea>
-                        </div>
-                    </div>
-                    <div class="modal-footer">
-                        <button type="submit" class="btn btn-warning">حفظ الإذن</button>
-                        <button type="button" class="btn btn-secondary" data-dismiss="modal">إغلاق</button>
-                    </div>
-                </form>
-            </div>
-        </div>
-    </div>
-</td>
+                                            <div class="modal fade" id="earlyExitModal{{ $att->employee_id }}" tabindex="-1"
+                                                role="dialog" aria-hidden="true">
+                                                <div class="modal-dialog" role="document">
+                                                    <div class="modal-content text-right" dir="rtl">
+                                                        <div class="modal-header bg-warning text-white">
+                                                            <h5 class="modal-title">تسجيل إذن خروج مبكر:
+                                                                {{ $att->employee->full_name }}</h5>
+                                                            <button type="button" class="close ml-0"
+                                                                data-dismiss="modal"><span>&times;</span></button>
+                                                        </div>
+                                                        <form action="{{ route('admin.early_exits.store') }}" method="POST">
+                                                            @csrf
+                                                            <div class="modal-body">
+                                                                <input type="hidden" name="employee_id"
+                                                                    value="{{ $att->employee_id }}">
+                                                                <input type="hidden" name="date" value="{{ $att->date }}">
+
+                                                                <div class="form-group">
+                                                                    <label>يسمح له بالخروج ابتداءً من الساعة:</label>
+                                                                    <input type="time" name="allowed_exit_time"
+                                                                        class="form-control" required>
+                                                                    <small class="text-muted">أي بصمة انصراف بعد هذا الوقت لن
+                                                                        تُحسب كخروج مبكر.</small>
+                                                                </div>
+
+                                                                <div class="form-group">
+                                                                    <label>ملاحظات أو سبب الإذن:</label>
+                                                                    <textarea name="reason" class="form-control" rows="2"
+                                                                        placeholder="اختياري..."></textarea>
+                                                                </div>
+                                                            </div>
+                                                            <div class="modal-footer">
+                                                                <button type="submit" class="btn btn-warning">حفظ الإذن</button>
+                                                                <button type="button" class="btn btn-secondary"
+                                                                    data-dismiss="modal">إغلاق</button>
+                                                            </div>
+                                                        </form>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </td>
                                     </tr>
-                                    
+
                                 @empty
                                     <tr>
-                                        <td colspan="8" class="py-5 text-muted">لا توجد سجلات لهذا اليوم</td>
+                                        <td colspan="9" class="py-5 text-muted">لا توجد سجلات لهذا اليوم</td>
                                     </tr>
                                 @endforelse
                             </tbody>
@@ -231,14 +251,21 @@
     <script>
         // استخدام json_encode مع الـ Raw لمنع تداخل الأقواس وتجنب خطأ Unclosed '['
         const globalAttendanceData = {!! json_encode($attendances->map(function ($att) {
-        return [
-            'name' => $att->employee->full_name,
-            'status' => $att->status,
-            'time' => $att->signin_time,
-            'out_time' => $att->signout_time,
-            'dept' => $att->employee->department->name ?? 'الموارد البشرية'
-        ];
-    })) !!};
+            $raw_in = $att->signin_time ?? $att->check_in;
+            $raw_out = $att->signout_time ?? $att->check_out;
+            
+            // تنظيف البيانات لتمرير الوقت فقط للـ JavaScript
+            $time_in = $raw_in ? date('H:i:s', strtotime($raw_in)) : null;
+            $time_out = $raw_out ? date('H:i:s', strtotime($raw_out)) : null;
+
+            return [
+                'name' => $att->employee->full_name,
+                'status' => $att->status,
+                'time' => $time_in,
+                'out_time' => $time_out,
+                'dept' => $att->employee->department->name ?? 'الموارد البشرية'
+            ];
+        })) !!};
 
         function handleBoxClick(type) {
             const body = document.getElementById('modalBody');
@@ -269,11 +296,11 @@
                 filtered.forEach(item => {
                     let timeVal = (type === 'signed-out') ? item.out_time : item.time;
                     body.innerHTML += `
-                        <tr>
-                            <td class="text-right pr-4"><strong>${item.name}</strong></td>
-                            <td>${item.dept}</td>
-                            <td><span class="badge ${type === 'late' ? 'badge-danger' : 'badge-success'}">${timeVal ?? '--:--'}</span></td>
-                        </tr>`;
+                            <tr>
+                                <td class="text-right pr-4"><strong>${item.name}</strong></td>
+                                <td>${item.dept}</td>
+                                <td><span class="badge ${type === 'late' ? 'badge-danger' : 'badge-success'}">${timeVal ?? '--:--'}</span></td>
+                            </tr>`;
                 });
             }
 

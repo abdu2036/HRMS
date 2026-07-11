@@ -7,6 +7,20 @@ use Illuminate\Http\Request;
 
 class JobTitleController extends Controller
 {
+    /**
+     * تطبيق الصلاحيات المفككة لحماية الكنترول بالكامل
+     */
+    public function __construct()
+    {
+        // 1. صلاحية استعراض المسميات الوظيفية
+        $this->middleware('permission:view job titles')->only(['index', 'show']);
+        // 2. صلاحية إضافة مسمى وظيفي جديد
+        $this->middleware('permission:create job titles')->only(['create', 'store']);
+        // 3. صلاحية تعديل بيانات مسمى وظيفي 
+         $this->middleware('permission:edit job titles')->only(['edit', 'update']);      
+        // 4. صلاحية حذف مسمى وظيفي من النظام
+        $this->middleware('permission:delete job titles')->only(['destroy']);
+    }
     public function index()
     {
         $jobTitles = JobTitle::with('department')->orderBy('id', 'desc')->get();

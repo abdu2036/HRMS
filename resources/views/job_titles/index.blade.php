@@ -24,11 +24,15 @@
     <div class="card shadow-sm border-top-primary">
         <div class="card-header bg-white d-flex align-items-center">
             <h3 class="card-title flex-grow-1 font-weight-bold">قائمة المسميات المتاحة</h3>
-            <div class="card-tools">
-                <a href="{{ route('job-titles.create') }}" class="btn btn-sm btn-primary shadow-sm">
-                    <i class="fas fa-plus"></i> إضافة مسمى جديد
-                </a>
-            </div>
+            
+            {{-- التحقق من صلاحية إضافة مسمى وظيفي جديد --}}
+            @can('create job titles')
+                <div class="card-tools">
+                    <a href="{{ route('job-titles.create') }}" class="btn btn-sm btn-primary shadow-sm">
+                        <i class="fas fa-plus"></i> إضافة مسمى جديد
+                    </a>
+                </div>
+            @endcan
         </div>
         <div class="card-body p-0">
             <table class="table table-striped table-hover mb-0">
@@ -36,10 +40,14 @@
                     <tr>
                         <th style="width: 50px" class="text-center">#</th>
                         <th>المسمى الوظيفي</th>
-                        <th>القسم التابع له</th> <th>الراتب الأدنى</th>
+                        <th>القسم التابع له</th> 
+                        <th>الراتب الأدنى</th>
                         <th>الراتب الأعلى</th>
                         <th class="text-center">الحالة</th>
-                        <th class="text-center">العمليات</th>
+                        {{-- إخفاء رأس عمود العمليات إذا لم تتوفر صلاحية التعديل أو الحذف --}}
+                        @if(auth()->user()->can('edit job titles') || auth()->user()->can('delete job titles'))
+                            <th class="text-center">العمليات</th>
+                        @endif
                     </tr>
                 </thead>
                 <tbody>
@@ -64,24 +72,40 @@
                                     <span class="badge badge-danger px-2 py-1">متوقف</span>
                                 @endif
                             </td>
-                            <td class="text-center">
-                                <div class="d-flex justify-content-center" style="gap: 15px;">
-                                    <a href="{{ route('job-titles.edit', $title->id) }}" class="btn btn-sm btn-info shadow-sm">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
-                                    
-                                    <form action="{{ route('job-titles.destroy', $title->id) }}" method="POST" id="del-job-{{ $title->id }}">
-                                        @csrf @method('DELETE')
-                                        <button type="button" class="btn btn-sm btn-danger shadow-sm" onclick="confirmJobDelete({{ $title->id }})">
-                                            <i class="fas fa-trash"></i>
-                                        </button>
-                                    </form>
-                                </div>
-                            </td>
+                            
+                            {{-- عرض خلية العمليات بناءً على صلاحيات الإجراءات --}}
+                            @if(auth()->user()->can('edit job titles') || auth()->user()->can('delete job titles'))
+                                <td class="text-center">
+                                    <div class="d-flex justify-content-center" style="gap: 15px;">
+                                        
+                                        {{-- صلاحية التعديل --}}
+                                        @can('edit job titles')
+                                            <a href="{{ route('job-titles.edit', $title->id) }}" class="btn btn-sm btn-info shadow-sm" title="تعديل">
+                                                <i class="fas fa-edit"></i>
+                                            </a>
+                                        @endcan
+                                        
+                                        {{-- صلاحية الحذف --}}
+                                        @can('delete job titles')
+                                            <form action="{{ route('job-titles.destroy', $title->id) }}" method="POST" id="del-job-{{ $title->id }}" class="m-0">
+                                                @csrf @method('DELETE')
+                                                <button type="button" class="btn btn-sm btn-danger shadow-sm" onclick="confirmJobDelete({{ $title->id }})" title="حذف">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </form>
+                                        @endcan
+                                        
+                                    </div>
+                                </td>
+                            @endif
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="7" class="text-center py-5 text-muted">لا توجد بيانات حالياً.</td>
+                            {{-- حساب عدد الخلايا المدمجة ديناميكياً لتجنب تشوه التصميم عند غياب عمود العمليات --}}
+                            <td colspan="{{ (auth()->user()->can('edit job titles') || auth()->user()->can('delete job titles')) ? 7 : 6 }}" class="text-center py-5 text-muted">
+                                <i class="fas fa-folder-open fa-2x mb-2 d-block text-gray"></i>
+                                لا توجد بيانات حالياً.
+                            </td>
                         </tr>
                     @endforelse
                 </tbody>

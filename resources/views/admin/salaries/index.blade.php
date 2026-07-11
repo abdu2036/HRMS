@@ -65,11 +65,13 @@
                         <button class="btn btn-default btn-sm mr-2" onclick="printReportData();">
                             <i class="fas fa-print"></i> طباعة التقرير الحالي
                         </button>
-                        @role('super-admin')
+                        
+                        {{-- 🔐 حماية زر إضافة راتب جديد --}}
+                        @can('create salaries')
                         <button class="btn btn-primary btn-sm" data-toggle="modal" data-target="#addSalaryModal">
                             <i class="fas fa-plus"></i> إضافة راتب لموظف
                         </button>
-                        @endrole
+                        @endcan
                     </div>
                 </div>
                 <div class="card-body p-0 table-responsive">
@@ -83,7 +85,10 @@
                                 <th>البدلات الثابتة</th>
                                 <th class="bg-dark text-white print-dark-th">إجمالي الراتب الثابت</th>
                                 <th>تاريخ التفعيل</th>
-                                <th class="hide-action-column" style="width: 120px;">خيارات إدارية</th>
+                                {{-- عمود الإدارة يظهر فقط لمن يملك صلاحية التعديل أو الحذف --}}
+                                @if(auth()->user()->can('edit salaries') || auth()->user()->can('delete salaries'))
+                                    <th class="hide-action-column" style="width: 120px;">خيارات إدارية</th>
+                                @endif
                             </tr>
                         </thead>
                         <tbody>
@@ -92,22 +97,30 @@
                                 <td class="text-bold text-left">{{ $salary->id }}</td>
                                 <td class="text-bold text-left">{{ $salary->employee?->full_name ?? 'موظف غير موجود' }}</td>
                                 <td>
-    <span class="badge badge-secondary p-2">
-        {{ $salary->employee?->jobTitle?->name ?? 'غير محدد' }}
-    </span>
-</td>
+                                    <span class="badge badge-secondary p-2">
+                                        {{ $salary->employee?->jobTitle?->name ?? 'غير محدد' }}
+                                    </span>
+                                </td>
                                 <td>{{ number_format($salary->basic_salary, 2) }}</td>
                                 <td>{{ number_format($salary->allowances, 2) }}</td>
                                 <td class="text-bold text-success bg-light text-lg">
                                     {{ number_format($salary->net_salary, 2) }} د.ل
                                 </td>
                                 <td>{{ $salary->effective_date }}</td>
+                                
+                                {{-- 🔐 حماية عمود العمليات الإدارية بناءً على الصلاحيات الدقيقة للمستخدم --}}
+                                @if(auth()->user()->can('edit salaries') || auth()->user()->can('delete salaries'))
                                 <td class="hide-action-column">
+                                    
+                                    {{-- زر التعديل المفرَد --}}
+                                    @can('edit salaries')
                                     <button type="button" class="btn btn-info btn-sm" data-toggle="modal" data-target="#editSalary{{ $salary->id }}" title="تعديل">
                                         <i class="fas fa-edit"></i>
                                     </button>
+                                    @endcan
 
-                                     @role('super-admin')
+                                    {{-- زر الحذف المفرد والمتحول ديناميكياً من الأدوار المقيدة للصلاحيات --}}
+                                    @can('delete salaries')
                                     <form action="{{ route('admin.salaries.destroy', $salary->id) }}" method="POST" style="display:inline-block;">
                                         @csrf
                                         @method('DELETE')
@@ -115,10 +128,13 @@
                                             <i class="fas fa-trash"></i>
                                         </button>
                                     </form>
-                                        @endrole
+                                    @endcan
                                 </td>
+                                @endif
                             </tr>
 
+                            {{-- 🔐 مودال التعديل: لا يتم تحميله في الصفحة إلا لمن يملك صلاحية التعديل فعلياً لتخفيف الأداء وحماية البيانات --}}
+                            @can('edit salaries')
                             <div class="modal fade" id="editSalary{{ $salary->id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                 <div class="modal-dialog" role="document">
                                     <div class="modal-content">
@@ -151,14 +167,19 @@
                                     </div>
                                 </div>
                             </div>
+                            @endcan
+
                             @endforeach
                         </tbody>
                     </table>
                 </div>
             </div>
-        </div> </div>
+        </div> 
+    </div>
 </section>
 
+{{-- 🔐 مودال الإضافة: لا يظهر كود الـ HTML الخاص به نهائياً للمتصفح إلا لمن يملك صلاحية الإنشاء --}}
+@can('create salaries')
 <div class="modal fade" id="addSalaryModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog" role="document">
         <div class="modal-content">
@@ -198,21 +219,16 @@
         </div>
     </div>
 </div>
+@endcan
 
 <script>
 function printReportData() {
-    // 1. استخلاص كود الكروت والجدول فقط من الصفحة الحالية
     var reportHtml = document.getElementById('reportArea').innerHTML;
-    
-    // 2. إنشاء نافذة منبثقة معزولة عن نظام وتنسيق القالب الأصلي لمنع الإخفاء
     var printWindow = window.open('', '', 'height=700,width=900');
     
     printWindow.document.write('<html><head><title>تقرير ميزانية الرواتب والوظائف العام</title>');
-    
-    // ربط مكتبة الـ Bootstrap المباشرة ليعود التصميم بألوانه وجداوله الفخمة
     printWindow.document.write('<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/admin-lte@3.2/dist/css/adminlte.min.css">');
     
-    // حقن كود CSS مخصص لتهيئة وحماية مظهر التقرير داخل الورقة
     printWindow.document.write('<style>');
     printWindow.document.write('body { font-family: "Cairo", sans-serif; padding: 30px; direction: rtl; text-align: right; background-color: #fff !important; }');
     printWindow.document.write('.table { width: 100% !important; margin-top: 20px; border-collapse: collapse !important; }');
@@ -221,15 +237,11 @@ function printReportData() {
     printWindow.document.write('.text-bold { font-weight: bold !important; }');
     printWindow.document.write('.badge { border: 1px solid #777 !important; background: #f0f0f0 !important; color: #000 !important; padding: 5px; }');
     
-    // إخفاء أزرار العمليات (التعديل والحذف وزر الطباعة العلوي) إجبارياً داخل التقرير المطبوع حتى لا تظهر في الورقة
     printWindow.document.write('.hide-action-column, .btn, .card-tools, .card-header .btn { display: none !important; }');
-    
-    // فرض طباعة الألوان والخلفيات وجعل خلفية خانة الإجمالي داكنة وواضحة
     printWindow.document.write('.print-dark-th { background-color: #000 !important; color: #fff !important; }');
     printWindow.document.write('@media print { body { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; } }');
     printWindow.document.write('</style></head><body>');
     
-    // 3. إضافة ترويسة تقرير رسمية ومنظمة جداً في أعلى الورقة المطبوعة
     printWindow.document.write('<div style="text-align: center; margin-bottom: 25px;">');
     printWindow.document.write('<h2 style="font-weight: bold; margin-bottom: 5px;">منظومة إدارة الموظفين والرواتب</h2>');
     printWindow.document.write('<h4 style="color: #555;">كشف تقرير إجمالي الرواتب والوظائف العام للمنشأة</h4>');
@@ -237,13 +249,11 @@ function printReportData() {
     printWindow.document.write('<hr style="border-top: 2px dashed #000; margin-top: 15px;">');
     printWindow.document.write('</div>');
     
-    // 4. ضخ البيانات المنسوخة (الكروت والجدول)
     printWindow.document.write(reportHtml);
     printWindow.document.write('</body></html>');
     
     printWindow.document.close();
     
-    // 5. إعطاء المتصفح لحظات بسيطة لتحميل التنسيق ثم إظهار شاشة الطباعة فوراً وبشكل ممتلئ
     setTimeout(function() {
         printWindow.focus();
         printWindow.print();

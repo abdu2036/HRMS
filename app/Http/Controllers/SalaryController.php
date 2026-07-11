@@ -13,6 +13,25 @@ class SalaryController extends Controller
     /**
      * Display a listing of the resource.
      */
+
+    /**
+     * 🔐 الحارس التفصيلي لصلاحيات الرواتب الأساسية
+     */
+    public function __construct()
+    {
+        // عرض جداول الرواتب الأساسية (الفهرس والعرض المفرَد)
+        $this->middleware('permission:view salaries')->only(['index', 'show']);
+        
+        // إنشاء وإعداد راتب جديد
+        $this->middleware('permission:create salaries')->only(['create', 'store']);
+        
+        // تعديل بيانات راتب موجود
+        $this->middleware('permission:edit salaries')->only(['edit', 'update']);
+        
+        // حذف راتب أساسي من النظام
+        $this->middleware('permission:delete salaries')->only(['destroy']);
+    }
+
 public function index()
 {
     // 🟢 جلب كل الموظفين الذين حالتهم لا تساوي "غير نشط"

@@ -30,10 +30,11 @@
                         </div>
                     </div>
                 </form>
-
+                @can('create employees')
                 <a href="{{ route('employees.create') }}" class="btn btn-primary btn-sm shadow-sm">
                     <i class="fas fa-user-plus"></i> إضافة موظف جديد
                 </a>
+                @endcan
             </div>
         </div>
     </div>
@@ -52,8 +53,12 @@
                         <th>القسم / الوظيفة</th>
                         <th>الشفت</th>
                         <th>الحالة</th>
+                         @if(auth()->user()->can('view sales employees') )
                         <th>الراتب الأساسي</th>
+                        @endif
+                        @canany(['view employees', 'edit employees', 'delete employees' , 'create employee account', 'show employee card'])
                         <th>الإجراءات</th>
+                        @endcanany
                     </tr>
                 </thead>
                 <tbody>
@@ -90,6 +95,7 @@
                                     <span class="badge badge-danger shadow-sm">لايعمل </span>
                                 @endif
                             </td>
+                            @can(['view sales employees', 'manage employees'])
                             <td>
                                 {{-- نستخدم $emp->salary لأن هذا هو اسم العلاقة المعرف في الموديل لديك --}}
                                 @if(isset($emp->salary) && $emp->salary->basic_salary > 0)
@@ -99,32 +105,41 @@
                                     {{ number_format($emp->basic_salary, 2) }} د.ل
                                 @endif
                             </td>
+                            @endcan
                             <td>
-
+                            
                                 <div class="btn-sm">
+                                    @can('create employees')
                                     <a href="{{ route('employees.createAccount', $emp->id) }}" class="btn btn-sm btn-success"
                                         title="إنشاء حساب دخول">
                                         <i class="fas fa-user-plus"></i>
                                     </a>
+                                    @endcan
+                                    @can('show employee card')
                                     <a href="{{ route('employees.show', $emp->id) }}" class="btn btn-info btn-sm" title="عرض">
                                         <i class="fas fa-eye"></i>
                                     </a>
-
+                                    @endcan
+                                    @can('edit employees')
                                     <a href="{{ route('employees.edit', $emp->id) }}" class="btn btn-warning btn-sm"
                                         title="تعديل">
                                         <i class="fas fa-edit text-white"></i>
                                     </a>
+                                    @endcan
+                                     @can('delete employees')
                                     <button type="button" class="btn btn-danger btn-sm" onclick="deleteEmployee({{ $emp->id }})"
                                         title="حذف">
                                         <i class="fas fa-trash"></i>
                                     </button>
+                                    @endcan
                                 </div>
-
+                                @can('delete employees')
                                 <form id="delete-form-{{ $emp->id }}" action="{{ route('employees.destroy', $emp->id) }}"
                                     method="POST" style="display: none;">
                                     @csrf
                                     @method('DELETE')
                                 </form>
+                                @endcan
                             </td>
                         </tr>
                     @endforeach

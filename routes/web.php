@@ -5,41 +5,39 @@ use App\Http\Controllers\{
     ProfileController, RoleController, UserController, BranchController,
     CompanyProfileController, DepartmentController, JobTitleController,
     ShiftController, EmployeeController, AttendanceController, EmployeeDashboardController,
-     AttendanceDeviceController,
-      LeaveController ,
-        PenaltyController, 
-        SalaryController,
-         LoanController,
-         CustodyController,
-         FinancialTransactionController,
-         PayrollController,
-         PayrollReportController,
-         TicketTransactionController,
-        
-
-        
+    AttendanceDeviceController,
+    LeaveController,
+    PenaltyController, 
+    SalaryController,
+    LoanController,
+    CustodyController,
+    FinancialTransactionController,
+    PayrollController,
+    PayrollReportController,
+    TicketTransactionController,
 };
 use App\Http\Controllers\CorrespondenceController;
 use App\Http\Controllers\RewardController;
+use App\Http\Controllers\Admin\AttendanceImportController;
 
-
-// 1. المسارات العامة
+// ==========================================
+// 1. المسارات العامة والملف الشخصي
+// ==========================================
 Route::get('/', fn() => redirect()->route('login'));
 
-// 2. مسار التوزيع الذكي (Dashboard)
-// هذا المسار سيعمل كـ "محطة توزيع" بناءً على ما عدلناه في الـ Controller
 Route::get('/dashboard', function () {
     return view('dashboard');
 })->middleware(['auth', 'verified'])->name('dashboard');
 
-// 3. مسارات الملف الشخصي العام (للكل)
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
     Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-// 4. مسارات الإدارة العليا (super-admin)
+// ==========================================
+// 2. مسارات الإدارة العليا (super-admin فقط)
+// ==========================================
 Route::middleware(['auth', 'role:super-admin'])->group(function () {
     Route::resource('company-profile', CompanyProfileController::class);
     Route::resource('branches', BranchController::class);
@@ -47,216 +45,209 @@ Route::middleware(['auth', 'role:super-admin'])->group(function () {
     Route::resource('users', UserController::class);
 });
 
-// 5. مجموعة مسارات الإدارة (admin prefix) - تم تعديلها لتشمل كل ما يخص الموارد البشرية في مكان واحد للتعديل عليها هنا 
-Route::middleware(['auth', 'role:super-admin|Accountant' ])->prefix('admin')->group(function () {
+// ==========================================
+// 3. مجموعة الموارد البشرية والهيكل الإداري (تم فك قيد manage الشامل)
+// ==========================================
+Route::middleware(['auth'])->prefix('admin')->group(function () {
+    
+    // الأقسام والوظائف والورديات والموظفين (تُحمى تفصيلياً داخل الـ Controllers الخاصة بها)
     Route::resource('departments', DepartmentController::class);
     Route::resource('job-titles', JobTitleController::class);
     Route::resource('shifts', ShiftController::class);
     Route::resource('employees', EmployeeController::class);
     
-    // مسار إنشاء حساب للموظف
-    Route::get('/employees/{id}/create-account', [EmployeeController::class, 'createAccount'])->name('employees.createAccount');
+    // إنشاء حساب للموظف (مؤمن بصلاحية دقيقة ومحددة)
+    Route::get('/employees/{id}/create-account', [EmployeeController::class, 'createAccount'])
+        ->name('employees.createAccount')
+        ->middleware('permission:create employee account');
     
-    // تقارير الحضور للمدير
-    Route::get('/attendances-report', [AttendanceController::class, 'adminIndex'])->name('admin.attendances.index');
+    
+        // تقارير الحضور للمدير (مؤمنة بصلاحية دقيقة)
+        Route::middleware(['auth',])->group(function () {
+    Route::get('/attendances-report', [AttendanceController::class, 'adminIndex'])
+        ->name('admin.attendances.index');
+        });
+        
 });
 
-// 6. مجموعة مسارات الموظف الموحدة (is_employee)
-// وضعنا هنا كل ما يحتاجه الموظف في مكان واحد
-Route::middleware(['auth', 'is_employee'])->group(function () { 
-    // لوحة التحكم الشخصية للموظف
+// ==========================================
+// 4. مجموعة مسارات الموظف الموحدة والطلبات (is_employee)
+// ==========================================
+Route::middleware(['auth',])->group(function () { 
     Route::get('/employee/dashboard', [EmployeeDashboardController::class, 'index'])->name('employee.dashboard');
-    // مسارات البصمة (الحضور والانصراف)
     Route::get('/my-attendance', [AttendanceController::class, 'index'])->name('attendances.index');
     Route::post('/attendances/store', [AttendanceController::class, 'store'])->name('attendances.store');
     Route::put('/attendances/update/{id}', [AttendanceController::class, 'update'])->name('attendances.update');
-    // تحديث بيانات الموظف من صفحته الشخصية
     Route::post('/employee/profile/update', [EmployeeDashboardController::class, 'updateProfile'])->name('employee.profile.update');
-    // رابط صفحة ملخص الحضور الشهري
+    
+    // الموظف يرسل طلب تذكرة أو يقدم طلب إجازة
+    Route::post('/leaves/store', [LeaveController::class, 'store'])->name('leaves.store');
+    Route::post('/employee/tickets/request', [TicketTransactionController::class, 'storeRequest'])->name('tickets.request');
 });
 
-
-// بدلاً من ['middleware' => 'admin']
-Route::middleware(['auth', 'role:super-admin|Accountant'])->group(function () {
+// ==========================================
+// 5. مسارات الحضور، التقارير المالية والملخص الشهري
+// ==========================================
+Route::middleware(['auth', ])->group(function () {
     Route::get('/admin/attendances/monthly-summary', [AttendanceController::class, 'monthlySummary'])
          ->name('admin.attendances.monthly_summary');
 });
 
-//خاص بجهاز البصمة في المنتزه
+// مسار تصدير الحضور المالي إلى إكسيل
+Route::middleware(['auth', ])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/attendances/export', [AttendanceController::class, 'exportExcel'])->name('attendances.export');
+});
+
+// جهاز البصمة ومزامنته
 Route::get('/device/test', [AttendanceDeviceController::class, 'testConnection']);
+Route::get('/attendances/sync', [AttendanceDeviceController::class, 'syncAttendance'])
+     ->name('admin.attendances.sync')
+     ->middleware(['auth', ]);
 
-
-// 7. مسارات الإجازات
-// للموظف
-// داخل مجموعة الموظف (المجموعة رقم 6 في كودك)
-Route::middleware(['auth', 'is_employee'])->group(function () {
-    Route::post('/leaves/store', [LeaveController::class, 'store'])->name('leaves.store'); // تقديم طلب
-});
-
-// داخل مجموعة الإدارة (المجموعة رقم 5 في كودك)
+// ==========================================
+// 6. مجموعة إدارة الإجازات والتقويم للإدارة
+// ==========================================
 Route::middleware(['auth'])->prefix('admin')->group(function () {
-    Route::get('/leaves', [LeaveController::class, 'index'])->name('admin.leaves.index'); // عرض الطلبات
-    Route::post('/leaves/update-status/{id}', [LeaveController::class, 'updateStatus'])->name('leaves.updateStatus'); // قبول/رفض
-    Route::get('/leaves/events', [LeaveController::class, 'getEvents'])->name('admin.leaves.events');
-    // أضف هذا المسار داخل مجموعة الأدمن في web.php
-Route::get('/admin/leaves/calendar', function() {
-    return view('admin.leaves.calendar');
-})->name('admin.leaves.calendar');
+    Route::get('/leaves', [LeaveController::class, 'index'])
+         ->name('admin.leaves.index');
+         
 
+    Route::post('/leaves/update-status/{id}', [LeaveController::class, 'updateStatus'])
+         ->name('leaves.updateStatus')
+         ->middleware('permission:approve reject leaves');
+
+    Route::get('/leaves/calendar', function() {
+        return view('admin.leaves.calendar');
+    })->name('admin.leaves.calendar')->middleware('permission:view leaves calendar');
+
+    Route::get('/leaves/events', [LeaveController::class, 'getEvents'])
+         ->name('admin.leaves.events')
+         ->middleware('permission:view leaves calendar');
 });
-// رابط طباعة بطاقة تعريف الموظف
-Route::get('/admin/employees/{id}/id-card', [EmployeeController::class, 'idCard'])->name('admin.employees.id_card');
 
-//مسار المكافآت
-Route::middleware(['auth', 'role:super-admin|Accountant'])->prefix('admin')->name('admin.')->group(function () {
+// طباعة بطاقة الموظف
+Route::get('/admin/employees/{id}/id-card', [EmployeeController::class, 'idCard'])
+     ->name('admin.employees.id_card')
+     ->middleware(['auth', 'permission:print employees cards']);
+
+// ==========================================
+// 7. الأقسام التشغيلية والمالية (مفككة لتعمل تفصيلياً عبر الـ Controller)
+// ==========================================
+
+// أ. المكافآت المالية للموظفين
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/rewards', [RewardController::class, 'index'])->name('rewards.index');
     Route::get('/rewards/create', [RewardController::class, 'create'])->name('rewards.create');
     Route::post('/rewards/store', [RewardController::class, 'store'])->name('rewards.store');
     Route::get('/rewards/{reward}/edit', [RewardController::class, 'edit'])->name('rewards.edit');
-    Route::delete('/rewards/{reward}', [RewardController::class, 'destroy'])->name('rewards.destroy');
     Route::put('/rewards/{reward}/update', [RewardController::class, 'update'])->name('rewards.update'); 
+    Route::delete('/rewards/{reward}', [RewardController::class, 'destroy'])->name('rewards.destroy');
 });
-//العقوبات
-// 1. مجموعة العقوبات المحمية (مقتصرة على مدير النظام والمحاسب)
-Route::middleware(['auth', 'role:super-admin|Accountant'])->prefix('admin')->name('admin.')->group(function () {       
-    
-    // سطر الـ resource هذا يغنيك عن كتابة (index, create, store, edit, destroy) يدوياً ويقوم بإنشائها تلقائياً
+
+// ب. العقوبات والجزاءات المالية
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('penalties', PenaltyController::class);
-
 });
 
-// 2. مسار قراءة الإشعار (يمكن لأي موظف قراءته، لكن فقط المدير والمحاسب يمكنهم إنشاء العقوبات والإشعارات)
-Route::middleware(['auth'])->group(function () {
-    
-    Route::get('admin/notifications/{id}/read', [PenaltyController::class, 'readNotification'])
-         ->name('admin.notifications.read');
-});
-
-
-//الاشعارات
-Route::get('/notifications/all', [PenaltyController::class, 'allNotifications'])->name('admin.notifications.all');
-
-//روابط الرواتب
-// مجموعة مسارات الرواتب - محمية ومقتصرة على مدير النظام والمحاسب فقط
-Route::middleware(['auth', 'role:super-admin|Accountant'])->prefix('admin')->name('admin.')->group(function () {
-    
-    // سطر الـ resource يغطي (index, create, store, show, edit, update, destroy)
+// ج. الرواتب والأجور الأساسية 
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('salaries', SalaryController::class);
     
-    
-    // مسار اعتماد وصرف الراتب (تم حذف /admin/ المكررة لتناسق الرابط)
-    Route::post('salaries/approve/{id}', [SalaryController::class, 'approvePayment'])->name('salaries.approve');
-    
+    Route::post('salaries/approve/{id}', [SalaryController::class, 'approvePayment'])
+         ->name('salaries.approve')
+         ->middleware('permission:approve salary payment'); // الصلاحية الدقيقة المعتمدة في الـ Seeder الجديد
 });
-// روابط السلف
-// إضافة name('admin.') تجعل كل المسارات بالداخل تبدأ بـ admin.
-Route::prefix('admin')->name('admin.')->group(function () {
-    // هذا السطر وحده يكفي (ينشئ: index, create, store, show, edit, update, destroy)
+
+// د. السلف والقروض
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
     Route::resource('loans', LoanController::class);
-    // المسارات الإضافية الخاصة بك (تأكد من مطابقتها للكنترولر)
-    Route::post('/loans/{loan}/approve', [LoanController::class, 'approve'])->name('loans.approve');
-    Route::post('/loans/{loan}/reject', [LoanController::class, 'reject'])->name('loans.reject');
-});
-
-// رابط الموافقة على السلفة من قبل المدير
-Route::post('admin/loans/{id}/approve', [LoanController::class, 'approve'])->name('loans.approve');
-// مسارات إدارة السلف للمدير
-Route::post('/admin/loans/{id}/approve', [LoanController::class, 'approve'])->name('admin.loans.approve');
-Route::post('/admin/loans/{id}/reject', [LoanController::class, 'reject'])->name('admin.loans.reject');
-
-
-//العهد
-Route::middleware(['auth', 'role:super-admin|Accountant'])->group(function () {
-    Route::prefix('custodies')->name('custodies.')->group(function () {
-        Route::get('/', [CustodyController::class, 'index'])->name('index');
-        Route::get('/create', [CustodyController::class, 'create'])->name('create');
-        Route::post('/', [CustodyController::class, 'store'])->name('store');
-        Route::put('/{id}/update-status', [CustodyController::class, 'updateStatus'])->name('updateStatus');
-        Route::get('/{id}/print', [CustodyController::class, 'printReceipt'])->name('print');
-    });
-});
-
-  
-
-
-// مسارات الحاوية المالية
-Route::middleware(['auth', 'role:super-admin|Accountant'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('financial-transactions', [FinancialTransactionController::class, 'index'])->name('financial.index');
-    Route::delete('financial-transactions/{id}', [FinancialTransactionController::class, 'destroy'])->name('financial.destroy');
     
+    Route::post('/loans/{id}/approve', [LoanController::class, 'approve'])->name('loans.approve')->middleware('permission:approve reject loans');
+    Route::post('/loans/{id}/reject', [LoanController::class, 'reject'])->name('loans.reject')->middleware('permission:approve reject loans');
 });
 
-// روابط صرف المرتبات النهائية
-Route::middleware(['auth', 'role:super-admin|Accountant'])->prefix('admin')->name('admin.')->group(function () {
-    // رابط عرض جدول الرواتب -> يصبح اسمه admin.payroll.index
-    Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index');
-    // رابط معالجة عملية الصرف -> يصبح اسمه admin.payroll.process
-    Route::post('/payroll/process', [PayrollController::class, 'process'])->name('payroll.process');
-    // التعديل هنا: حذفنا admin. من الاسم لأنها مضافة تلقائياً من الـ Group
-    Route::get('/payroll/receipt/{id}', [PayrollController::class, 'showReceipt'])->name('payroll.receipt');
-   Route::get('/payroll-reports/print', [PayrollReportController::class, 'print'])->name('payroll.reports.print');
+// هـ. العهد والأصول لموظفي المنشأة
+Route::middleware(['auth'])->prefix('admin/custodies')->name('admin.custodies.')->group(function () {
+    Route::get('/', [CustodyController::class, 'index'])->name('index');
+    Route::get('/create', [CustodyController::class, 'create'])->name('create');
+    Route::post('/', [CustodyController::class, 'store'])->name('store');
+    Route::get('/{id}/edit', [CustodyController::class, 'edit'])->name('edit');
+    Route::put('/{id}/update', [CustodyController::class, 'update'])->name('update');
+    Route::delete('/{id}', [CustodyController::class, 'destroy'])->name('destroy');
+    
+    Route::put('/{id}/update-status', [CustodyController::class, 'updateStatus'])->name('updateStatus')->middleware('permission:update custody status');
+    Route::get('/{id}/print', [CustodyController::class, 'printReceipt'])->name('print')->middleware('permission:print custody receipt');
 });
 
-// مسارات كشف المرتبات المستقل (التقارير)
-Route::middleware(['auth', 'role:super-admin|Accountant'])->prefix('admin/payroll-reports')->group(function () {
-    // 1. عرض التقرير النهائي (كشف مرتبات الموظفين)
-    Route::get('/', [PayrollReportController::class, 'index'])->name('payroll.reports.index');
-    // 2. استقبال عملية الترحيل والحفظ من شاشة الصرف
-    Route::post('/store', [PayrollReportController::class, 'store'])->name('payroll.reports.store');
-    // 3. مسار اختياري لعرض موظف واحد فقط (إيصال) إذا احتجت له مستقبلاً
-    Route::get('/{id}', [PayrollReportController::class, 'show'])->name('payroll.reports.show');
-    Route::get('/receipt/{id}', [PayrollReportController::class, 'showReceipt'])->name('payroll.reports.showReceipt');
+Route::middleware(['auth', 'permission:toggle custody status'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('/custodies/toggle-status/{id}', [CustodyController::class, 'toggleStatus'])->name('custodies.toggleStatus');
 });
 
-// رابط تغيير حالة العهدة (تسليم/استلام)
-Route::post('/admin/custodies/toggle-status/{id}', [App\Http\Controllers\CustodyController::class, 'toggleStatus'])->name('admin.custodies.toggleStatus');
-// رابط تصدير الحضور إلى Excel
-Route::get('attendances/export', [AttendanceController::class, 'exportExcel'])->name('admin.attendances.export');
-
-
-
-//المسارات المراسلات الإدارية
-Route::middleware(['auth'])->prefix('admin')->group(function () {
-
-    // مسارات المراسلات الإدارية
-    Route::prefix('correspondence')->name('correspondence.')->group(function () {
-        
-        // عرض قائمة المراسلات (الوارد والصادر)
-        Route::get('/', [CorrespondenceController::class, 'index'])->name('index');
-        
-        // واجهة إنشاء مراسلة جديدة
-        Route::get('/create', [CorrespondenceController::class, 'create'])->name('create');
-        
-        // حفظ المراسلة الجديدة
-        Route::post('/store', [CorrespondenceController::class, 'store'])->name('store');
-        
-        // عرض تفاصيل مراسلة محددة (لقراءتها)
-        Route::get('/{id}', [CorrespondenceController::class, 'show'])->name('show');
-        
-        // طباعة المراسلة الرسمية (الفورم الرسمي)
-        Route::get('/{id}/print', [CorrespondenceController::class, 'print'])->name('print');
-
-    });
-
-//رابط التذاكر
-Route::post('/ticket-transactions', [TicketTransactionController::class, 'store'])->name('ticket.transactions.store');
-// مسار إرسال طلب التذاكر
-Route::post('/employee/tickets/request', [TicketTransactionController::class, 'storeRequest'])->name('tickets.request');
-
+// ==========================================
+// 8. مسيرات الرواتب، الصرف، والتقارير المالية (Payroll)
+// ==========================================
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/payroll', [PayrollController::class, 'index'])->name('payroll.index')->middleware('permission:view payroll index');
+    Route::post('/payroll/process', [PayrollController::class, 'process'])->name('payroll.process')->middleware('permission:approve salaries payment');
+    Route::get('/payroll/receipt/{id}', [PayrollController::class, 'showReceipt'])->name('payroll.receipt')->middleware('permission:print payroll receipt');
+    Route::get('/payroll-reports/print', [PayrollReportController::class, 'print'])->name('payroll.reports.print')->middleware('permission:view payroll reports');
 });
 
-// رابط الموافقة على طلب امغادرة من قبل المدير
-Route::middleware(['auth'])->group(function () {
-    Route::post('/admin/early-exits/store', [AttendanceController::class, 'storeEarlyExit'])->name('admin.early_exits.store');
+// تقارير كشوفات المرتبات النهائية وحفظ الأرشيف
+Route::middleware(['auth', 'permission:view payroll reports'])->prefix('admin/payroll-reports')->name('admin.payroll.reports.')->group(function () {
+    Route::get('/', [PayrollReportController::class, 'index'])->name('index');
+    Route::post('/store', [PayrollReportController::class, 'store'])->name('store')->middleware('permission:store payroll reports');
+    Route::get('/{id}', [PayrollReportController::class, 'show'])->name('show');
+    Route::get('/receipt/{id}', [PayrollReportController::class, 'showReceipt'])->name('showReceipt');
 });
 
-// رابط ترحيل الخصومات الشهرية من الحضور إلى الرواتب
-Route::middleware(['auth', 'role:super-admin|Accountant'])->group(function () {
-  Route::post('/admin/attendances/transfer-deductions', [AttendanceController::class, 'transferMonthlyDeductions'])
-    ->name('admin.attendances.transfer_deductions');
+// سجل الحركات المالية العامة لـ (الحاوية المالية)
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('financial-transactions', [FinancialTransactionController::class, 'index'])->name('financial.index')->middleware('permission:view financial transactions');
+    Route::delete('financial-transactions/{id}', [FinancialTransactionController::class, 'destroy'])->name('financial.destroy')->middleware('permission:delete financial transactions');
+});
+
+// ==========================================
+// 9. المراسلات الإدارية، التذاكر، والإشعارات
+// ==========================================
+
+// المراسلات الإدارية (تم فك المجموعة لتخضع للصلاحيات التفصيلية بالـ Controller)
+Route::middleware(['auth'])->prefix('admin/correspondence')->name('correspondence.')->group(function () {
+    Route::get('/', [CorrespondenceController::class, 'index'])->name('index');
+    Route::get('/create', [CorrespondenceController::class, 'create'])->name('create');
+    Route::post('/store', [CorrespondenceController::class, 'store'])->name('store');
+    Route::get('/{id}', [CorrespondenceController::class, 'show'])->name('show');
+    Route::get('/{id}/print', [CorrespondenceController::class, 'print'])->name('print');
+});
+
+// معالجة التذاكر من قبل الإدارة
+Route::post('/ticket-transactions', [TicketTransactionController::class, 'store'])
+     ->name('ticket.transactions.store')
+     ->middleware(['auth', 'permission:manage tickets']);
+
+// الإشعارات العامة لجميع المستخدمين
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('notifications/{id}/read', [PenaltyController::class, 'readNotification'])->name('notifications.read');
+    Route::get('/notifications/all', [PenaltyController::class, 'allNotifications'])->name('notifications.all');
+});
+
+// الحضور والانصراف وعمليات الترحيل المحاسبي
+Route::middleware(['auth'])->prefix('admin')->name('admin.')->group(function () {
+    Route::post('/early-exits/store', [AttendanceController::class, 'storeEarlyExit'])->name('early_exits.store');
+    Route::post('/attendances/transfer-deductions', [AttendanceController::class, 'transferMonthlyDeductions'])
+         ->name('attendances.transfer_deductions')
+         ->middleware('permission:transfer monthly deductions');
 });
 
 
-//رابط جهاز البصمة
-Route::get('/attendances/sync', [AttendanceDeviceController::class, 'syncAttendance'])->name('admin.attendances.sync');
+
+// ==========================================
+// 10. مسارات رفع ومعالجة بصمة الماكينة (Attendance Import)
+// ==========================================
+Route::prefix('admin')->name('admin.')->group(function () {
+    // مسارات رفع ومعالجة بصمة الماكينة
+    Route::get('attendance/import', [AttendanceImportController::class, 'index'])->name('attendance.import.index');
+    Route::post('attendance/import', [AttendanceImportController::class, 'import'])->name('attendance.import.store');
+});
+
 require __DIR__.'/auth.php';

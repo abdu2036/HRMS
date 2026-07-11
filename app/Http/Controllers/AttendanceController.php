@@ -15,6 +15,17 @@ use App\Models\EarlyExitPermission; // 🟢 استدعاء الموديل الج
 
 class AttendanceController extends Controller
 {
+    // يمكنك إضافة Middleware هنا إذا أردت حماية هذه الدوال بأذونات معينة
+     public function __construct()
+    {
+        $this->middleware('permission:view attendances report')->only(['adminIndex', 'generateReport', ]);// دوال التقارير الإدارية
+        $this->middleware('permission:export attendance excel')->only(['exportExcel']);// دالة تصدير Excel
+        $this->middleware('permission:manage early exits')->only(['storeEarlyExit']);// دالة إدارة مغادرة مبكرة
+        $this->middleware('permission:sync attendance device')->only(['syncDevice']);// دالة مزامنة جهاز الحضور
+        $this->middleware('permission:view financial reports')->only(['monthlySummary']);// دالة ملخص الحضور الشهري والتقارير المالية
+        
+
+    }
     /**
      * عرض لوحة تحكم الموظف (Dashboard)
      */
@@ -26,7 +37,7 @@ public function index()
 
     // 2. إذا كان المستخدم (مدير مثلاً) وليس لديه employee_id، نعيده للخلف
     if (!$employeeId) {
-        return redirect()->route('dashboard')->with('error', 'هذا الحساب غير مرتبط بملف موظف.');
+        return redirect()->route('dashboard')->with('error', ' هده صفحة خاصة بالموظفين.');
     }
 
     // 3. جلب بيانات الموظف مع الفروع والورديات
@@ -404,6 +415,8 @@ private function recalculateAttendance($attendance)
     ]);
 }
 
+
+// دالة لترحيل الخصومات الشهرية بناءً على الحضور والغياب
 public function transferMonthlyDeductions(Request $request)
 {
     $month = $request->month; // يتوقع تنسيق 2026-04

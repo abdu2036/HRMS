@@ -7,6 +7,25 @@ use Illuminate\Http\Request;
 
 class ShiftController extends Controller
 {
+    //صلاحيات الوصول لهذه الوظائف
+   /**
+     * تعريف الصلاحيات لحماية الدوال تلقائياً
+     */
+    public function __construct()
+    {
+        // 1. حماية استعراض البيانات: للمستخدم الذي يملك صلاحية العرض أو الإدارة العامة
+        $this->middleware('permission:view shifts')->only('index');
+
+        // 2. حماية شاشات وعمليات الإضافة
+        $this->middleware('permission:create shifts')->only(['create', 'store']);
+
+        // 3. حماية شاشات وعمليات التعديل
+        $this->middleware('permission:edit shifts')->only(['edit', 'update']);
+
+        // 4. حماية عملية الحذف
+        $this->middleware('permission:delete shifts')->only('destroy');
+    }
+
     public function index()
     {
         $shifts = Shift::orderBy('id', 'desc')->get();

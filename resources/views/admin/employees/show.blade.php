@@ -13,10 +13,12 @@
                     <a href="{{ route('employees.edit', $employee->id) }}" class="btn btn-primary shadow-sm">
                         <i class="fas fa-edit"></i> تعديل البيانات
                     </a>
+                    @can('print employees cards')
                     <a href="{{ route('admin.employees.id_card', $employee->id) }}" target="_blank"
                         class="btn btn-secondary">
                         <i class="fas fa-id-card"></i> طباعة بطاقة تعريف
                     </a>
+                    @endcan
                     <a href="{{ route('employees.index') }}" class="btn btn-secondary shadow-sm">
                         <i class="fas fa-arrow-left"></i> عودة للقائمة
                     </a>

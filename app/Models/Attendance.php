@@ -9,10 +9,20 @@ use Illuminate\Database\Eloquent\Model;
 
 class Attendance extends Model
 {
-  protected $fillable = [
-    'employee_id', 'date', 'signin_time', 'signout_time', 
-    'status', 'late_minutes', 'overtime_minutes', 'note',
-    'lat', 'lng', 'distance_from_branch', 'early_out_minutes' // الحقول الجديدة
+ protected $fillable = [
+    'employee_id', 
+    'employee_code', // تأكد من إضافة هذا الحقل هنا لكي يسمح لارافيل بحفظه
+    'date', 
+    'check_in', 
+    'check_out', 
+    'status', 
+    'late_minutes', 
+    'overtime_minutes', 
+    'note',
+    'lat', 
+    'lng', 
+    'distance_from_branch', 
+    'early_out_minutes'
 ];
 
     // ربط الحضور بالموظف
