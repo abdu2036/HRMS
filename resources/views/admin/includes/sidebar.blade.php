@@ -175,11 +175,13 @@
                                         <i class="nav-icon fas fa-gift text-warning"></i><p>المكافآت <span class="badge badge-info right">جديد</span></p>
                                     </a>
                                 </li>
+                                 @can('view penalties')
                                 <li class="nav-item">
                                     <a href="{{ route('admin.penalties.index') }}" class="nav-link {{ request()->is('admin/penalties*') ? 'active' : '' }}">
                                         <i class="nav-icon fas fa-gavel text-danger"></i><p>العقوبات والخصومات <span class="badge badge-danger right">جديد</span></p>
                                     </a>
                                 </li>
+                                @endcan
                             @endcanany
                         </ul>
                     </li>

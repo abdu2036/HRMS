@@ -8,9 +8,11 @@
             <div class="row mb-2">
                 
                 <div class="col-sm-2 text-right">
-                    <a href="{{ route('admin.rewards.create') }}" class="btn btn-success shadow-sm">
-                        <i class="fas fa-plus"></i> إضافة مكافأة جديدة
-                    </a>
+                    @can('create rewards')
+                        <a href="{{ route('admin.rewards.create') }}" class="btn btn-success shadow-sm">
+                            <i class="fas fa-plus"></i> إضافة مكافأة جديدة
+                        </a>
+                    @endcan
                 </div>
             </div>
         </div>
@@ -28,7 +30,9 @@
                                 <th>أيام إضافية</th>
                                 <th>السبب</th>
                                 <th>التاريخ</th>
-                                <th width="150px">العمليات</th>
+                                @canany(['edit rewards', 'delete rewards'])
+                                    <th width="150px">العمليات</th>
+                                @endcanany
                             </tr>
                         </thead>
                         <tbody>
@@ -43,6 +47,7 @@
                                     <td>{{ Str::limit($reward->description, 50) }}</td>
                                     <td>{{ $reward->date }}</td>
                                     <td>
+                                        @can('edit rewards')
                                         <a href="{{ route('admin.rewards.edit', $reward->id) }}"
                                             class="btn btn-sm btn-primary"><i class="fas fa-edit"></i></a>
                                         <form id="delete-form-{{ $reward->id }}"
@@ -51,11 +56,14 @@
                                             @csrf
                                             @method('DELETE')
                                         </form>
+                                        @endcan
+                                        @can('delete rewards')
 
                                         <button type="button" class="btn btn-sm btn-danger"
                                             onclick="confirmDelete({{ $reward->id }})">
                                             <i class="fas fa-trash"></i>
                                         </button>
+                                        @endcan
                                     </td>
                                 </tr>
                             @endforeach

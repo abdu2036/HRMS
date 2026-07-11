@@ -5,9 +5,11 @@
   
       
                 <div class="col-sm-6 text-left">
-                    <a href="{{ route('admin.penalties.create') }}" class="btn btn-danger">
-                        <i class="fas fa-plus"></i> إضافة جزاء جديد
-                    </a>
+                    @can('create penalties')
+                        <a href="{{ route('admin.penalties.create') }}" class="btn btn-danger">
+                            <i class="fas fa-plus"></i> إضافة جزاء جديد
+                        </a>
+                    @endcan
                 </div>
             <br>
     <section class="content">
@@ -32,14 +34,17 @@
                                 <td>
                                     <strong>{{ $penalty->employee->full_name }}</strong>
                                 </td>
-                                <td class="text-danger">- {{ number_format($penalty->amount, 2) }} ر.س</td>
+                                <td class="text-danger">- {{ number_format($penalty->amount, 2) }} د.ل</td>
                                 <td><span class="badge badge-danger">{{ $penalty->days_count }} يوم</span></td>
                                 <td>{{ Str::limit($penalty->description, 50) }}</td>
                                 <td>{{ $penalty->date }}</td>
                                 <td>
-                                    <a href="{{ route('admin.penalties.edit', $penalty->id) }}" class="btn btn-sm btn-info">
-                                        <i class="fas fa-edit"></i>
-                                    </a>
+                                    @can('edit penalties')
+                                        <a href="{{ route('admin.penalties.edit', $penalty->id) }}" class="btn btn-sm btn-info">
+                                            <i class="fas fa-edit"></i>
+                                        </a>
+                                    @endcan
+                                    @can('delete penalties')
                                     <form id="delete-form-{{ $penalty->id }}"
                                         action="{{ route('admin.penalties.destroy', $penalty->id) }}" method="POST"
                                         style="display:none;">
@@ -51,6 +56,7 @@
                                         onclick="confirmDelete({{ $penalty->id }})">
                                         <i class="fas fa-trash"></i>
                                     </button>
+                                    @endcan
                                 </td>
                             </tr>
                         @endforeach

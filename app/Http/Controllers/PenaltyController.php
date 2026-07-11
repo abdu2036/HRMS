@@ -11,7 +11,14 @@ use App\Notifications\HRSystemNotification;
 
 class PenaltyController extends Controller
 {
-    public function index()
+     public function __construct()
+    {
+            $this->middleware('permission:view penalties', ['only' => ['index', 'show']]);
+            $this->middleware('permission:create penalties', ['only' => ['create', 'store']]);
+            $this->middleware('permission:edit penalties', ['only' => ['edit', 'update']]);
+            $this->middleware('permission:delete penalties', ['only' => ['destroy']]);   
+    }
+    public function index() // عرض جميع العقوبات
     {
         $penalties = Penalty::with('employee')->latest()->get();
         return view('admin.penalties.index', compact('penalties'));

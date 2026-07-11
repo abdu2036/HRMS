@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 
 class AttendanceImportController extends Controller
 {
+    
     // عرض صفحة رفع ملف البصمة
     public function index()
     {

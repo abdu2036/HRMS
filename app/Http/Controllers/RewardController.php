@@ -12,6 +12,13 @@ use App\Notifications\HRSystemNotification; // استدعاء الإشعار ا�
 use Illuminate\Support\Facades\Auth;
 class RewardController extends Controller
 {
+         public function __construct()
+    {
+            $this->middleware('permission:view rewards', ['only' => ['index', 'show']]);
+            $this->middleware('permission:create rewards', ['only' => ['create', 'store']]);
+            $this->middleware('permission:edit rewards', ['only' => ['edit', 'update']]);
+            $this->middleware('permission:delete rewards', ['only' => ['destroy']]);   
+    }
     public function index()
     {
         $rewards = Reward::with('employee')->latest()->get();
