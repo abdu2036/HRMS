@@ -7,7 +7,10 @@
         <div class="card shadow">
             <div class="card-header d-flex justify-content-between align-items-center bg-dark text-white">
                 <h5 class="mb-0">سجل عهد الموظفين 📦</h5>
-                <a href="{{ route('custodies.create') }}" class="btn btn-primary btn-sm">إضافة عهدة +</a>
+                @can('create custodies')
+                    <a href="{{ route('admin.custodies.create') }}" class="btn btn-primary btn-sm">إضافة عهدة +</a>
+                @endcan
+               
             </div>
             <div class="card-body">
                 <div class="table-responsive">
@@ -22,7 +25,9 @@
                                 <th>القيمة الأصلية</th>
                                 <th>الحالة</th>
                                 <th>العجز المسجل</th>
-                                <th>العمليات</th>
+                               @can('edit custodies', 'print custody receipts')
+                                    <th>العمليات</th>
+                                @endcan
                             </tr>
                         </thead>
                         <tbody>
@@ -76,21 +81,25 @@
                                     <td class="align-middle text-danger font-weight-bold">
                                         {{ number_format($custody->shortage_amount, 2) }}</td>
                                     <td class="align-middle">
+                                        @can('edit custodies')
                                         <button type="button" class="btn btn-sm btn-warning shadow-sm" data-toggle="modal"
                                             data-target="#shortageModal{{ $custody->id }}">
                                             تحديث الحالة / عجز
                                         </button>
-                                        <a href="{{ route('custodies.print', $custody->id) }}" target="_blank"
+                                        @endcan
+                                        @can('print custody receipts')
+                                        <a href="{{ route('admin.custodies.print', $custody->id) }}" target="_blank"
                                             class="btn btn-sm btn-info shadow-sm">
                                             طباعة وصل 🖨️
                                         </a>
+                                        @endcan
                                     </td>
                                 </tr>
 
                                 {{-- Modal تحديث الحالة (بقي كما هو) --}}
                                 <div class="modal fade" id="shortageModal{{ $custody->id }}" tabindex="-1" role="dialog" aria-hidden="true">
                                     <div class="modal-dialog">
-                                        <form action="{{ route('custodies.updateStatus', $custody->id) }}" method="POST">
+                                        <form action="{{ route('admin.custodies.updateStatus', $custody->id) }}" method="POST">
                                             @csrf
                                             @method('PUT')
                                             <div class="modal-content">

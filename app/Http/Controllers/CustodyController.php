@@ -10,6 +10,15 @@ use \ArPHP\I18N\Arabic;
 use App\Models\FinancialTransaction;
 class CustodyController extends Controller
 {
+      public function __construct()
+    {
+            $this->middleware('permission:view custodies', ['only' => ['index', 'show']]);
+            $this->middleware('permission:create custodies', ['only' => ['create', 'store']]);
+            $this->middleware('permission:edit custodies', ['only' => ['edit', 'update']]);
+            $this->middleware('permission:delete custodies', ['only' => ['destroy']]);
+            $this->middleware('permission:print custody receipts', ['only' => ['printReceipt']]);
+    }
+
     // 1. عرض قائمة العهد
     public function index()
 {
@@ -80,9 +89,9 @@ public function updateStatus(Request $request, $id)
 
 
 
-// أضف هذا السطر في أعلى ملف الكنترولر مع بقية الـ Use
 
 
+// 5. دالة لطباعة إيصال استلام أو إرجاع العهدة
 public function printReceipt($id)
 {
     $custody = Custody::with('employee')->findOrFail($id);

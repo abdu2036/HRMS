@@ -10,6 +10,23 @@ use Illuminate\Support\Facades\Storage; // تأكد من استدعاء هذا �
 
 class CorrespondenceController extends Controller
 {
+      public function __construct()
+      {
+          $this->middleware('permission:view correspondences', ['only' => ['index', 'show']]);
+          $this->middleware('permission:create correspondences', ['only' => ['create', 'store']]);
+          $this->middleware('permission:edit correspondences', ['only' => ['edit', 'update']]);
+          $this->middleware('permission:delete correspondences', ['only' => ['destroy']]);
+
+          // منع وصول الموظفين إلى المراسلات
+          $this->middleware(function ($request, $next) {
+              if (optional(auth()->user())->role === 'employee') {
+                  abort(403);
+              }
+              return $next($request);
+          });
+      }
+
+    // عرض جميع المراسلات الواردة والصادرة للمستخدم الحالي
     public function index()
     {
         $user = Auth::user();
@@ -74,7 +91,7 @@ class CorrespondenceController extends Controller
 
         return redirect()->route('correspondence.index')->with('success', 'تم إرسال المراسلة بنجاح ✅');
     }
-
+// 4. دالة لتوليد رقم مرجعي فريد للمراسلات الرسمية
     private function generateReferenceNumber()
     {
         $year = date('Y');
@@ -85,7 +102,7 @@ class CorrespondenceController extends Controller
         $nextNumber = str_pad($lastRef + 1, 4, '0', STR_PAD_LEFT);
         return "DM-{$year}-{$nextNumber}";
     }
-
+// 5. عرض تفاصيل المراسلة وتحديث حالتها إلى "مقروءة" إذا كان المستخدم هو المستلم
     public function show($id)
     {
         $correspondence = Correspondence::with(['sender', 'department'])->findOrFail($id);
@@ -99,7 +116,7 @@ class CorrespondenceController extends Controller
 
         return view('admin.correspondence.show', compact('correspondence'));
     }
-
+// 6. دالة لطباعة المراسلات الرسمية
     public function print($id)
     {
         $correspondence = Correspondence::with(['sender', 'department'])->findOrFail($id);
@@ -112,14 +129,5 @@ class CorrespondenceController extends Controller
     }
 
     // إضافة هذا الكونستركتور لمنع وصول الموظفين إلى المراسلات
-    public function __construct()
-{
-    $this->middleware(function ($request, $next) {
-        // إذا كان المستخدم الحالي لديه دور موظف، اطرده فوراً خارج المراسلات
-        if (auth()->user()->hasRole('employee')) {
-            abort(403);
-        }
-        return $next($request);
-    });
-}
+   
 }
