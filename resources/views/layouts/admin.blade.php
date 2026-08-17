@@ -200,7 +200,7 @@
                     input.classList.add('is-invalid');
                     valid = false;
                 } else {
-                    input.removeClass('is-invalid');
+                    input.classList.remove('is-invalid');
                 }
             });
 
@@ -242,10 +242,8 @@
     }
 
    $(function () {
-    // تفعيل التلميحات
-    if($.fn.tooltip) {
-        $('[data-toggle="tooltip"]').tooltip();
-    }
+    // تفعيل التلميحات (موجود لديك سابقاً)
+    $('[data-toggle="tooltip"]').tooltip();
 
     // الكود الجديد: إزالة الخطأ عند الكتابة أو التغيير
     $(document).on('input change', 'input, select, textarea', function() {
@@ -255,7 +253,7 @@
     });
 });
 </script>
-
+<script src="//cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         // 1. تنبيه النجاح في منتصف الشاشة ✅

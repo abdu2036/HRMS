@@ -82,3 +82,29 @@
     </div>
 </section>
 @endsection
+@push('css')
+<style>
+    .select2-container--bootstrap4 .select2-selection--single {
+        height: calc(2.25rem + 2px) !important;
+    }
+    .select2-container {
+        direction: rtl !important;
+        text-align: right !important;
+        width: 100% !important;
+    }
+</style>
+@endpush
+
+{{-- إضافة كود التفعيل المتوافق مع الـ Layout --}}
+@push('scripts')
+<script>
+    $(document).ready(function() {
+        $('.select2').select2({
+            theme: 'bootstrap4',
+            dir: 'rtl',
+            placeholder: "-- اختر الموظف --",
+            allowClear: true
+        });
+    });
+</script>
+@endpush
