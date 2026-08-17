@@ -8,12 +8,13 @@ use App\Models\Attendance;
 use App\Models\Leave;
 use App\Models\Reward;
 use App\Models\Salary;
-
+use App\Traits\BelongsToBranch; // 1. استدعاء الـ Trait
 
 
 class Employee extends Model
 {
     use HasFactory;
+    use BelongsToBranch; // 2. تفعيل الـ Trait داخل الموديل
 
     protected $fillable = [
        'user_id', 'employee_code', 'fingerprint_code','branch_id', 'full_name', 'gender', 

@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\BelongsToBranch; // 1. استدعاء الـ Trait
 
 class Payroll extends Model
 {
     use HasFactory;
+    use BelongsToBranch; // 2. تفعيل الـ Trait داخل الموديل
 
     // الحقول التي يسمح لارافيل بتعبئتها (Fillable)
     protected $fillable = [

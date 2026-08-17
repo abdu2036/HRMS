@@ -64,7 +64,7 @@
 </a>
         </div>
 
-        <form action="{{ route('payroll.reports.index') }}" method="GET">
+        <form action="{{ route('admin.payroll.reports.index') }}" method="GET">
             <div class="row">
                 <div class="col-md-4 mb-2">
                     <label>البحث عن موظف:</label>
@@ -91,7 +91,7 @@
                 </div>
                 <div class="col-md-3 mb-2 pt-md-4 mt-md-2">
                     <button type="submit" class="btn btn-primary px-4">تحديث</button>
-                    <a href="{{ route('payroll.reports.index') }}" class="btn btn-outline-secondary px-3">إعادة تعيين</a>
+                    <a href="{{ route('admin.payroll.reports.index') }}" class="btn btn-outline-secondary px-3">إعادة تعيين</a>
                 </div>
             </div>
         </form>

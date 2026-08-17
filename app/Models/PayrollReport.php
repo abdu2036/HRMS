@@ -4,10 +4,12 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Traits\BelongsToBranch; // 1. استدعاء الـ Trait
 
 class PayrollReport extends Model
 {
     use HasFactory;
+    use BelongsToBranch; // 2. تفعيل الـ Trait داخل الموديل
 
     // تحديد اسم الجدول يدوياً لضمان الربط الصحيح
     protected $table = 'payroll_reports';
